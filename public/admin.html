@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin - CHINACNU Expo Quote</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='80' font-size='80'>🔒</text></svg>">
+</head>
+<body>
+
+<div class="container admin-container">
+  <!-- Header -->
+  <div class="header">
+    <div class="logo">
+      <div class="logo-icon" style="background:linear-gradient(135deg,#ef4444,#b91c1c);">A</div>
+      <div class="logo-text">
+        <h1>ADMIN PANEL</h1>
+        <div class="subtitle">Sales Team Only</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="admin-warning">
+    &#9888; INTERNAL USE ONLY &mdash; DO NOT share this page link with customers!
+  </div>
+
+  <!-- Auth Card -->
+  <div class="card mb-16" id="authCard">
+    <div class="card-title">Authentication</div>
+    <div class="form-group">
+      <label>Admin Key</label>
+      <input type="password" id="adminKey" placeholder="Enter admin key">
+    </div>
+    <button class="btn btn-primary btn-sm" onclick="saveKey()">Save Key</button>
+    <p class="text-muted text-sm mt-8" id="authStatus"></p>
+  </div>
+
+  <!-- Actions -->
+  <div class="card mb-16">
+    <div class="card-title">Actions</div>
+    <div style="display:flex;gap:12px;flex-wrap:wrap;">
+      <button class="btn btn-primary btn-sm" onclick="loadList()" id="loadBtn" style="flex:1;min-width:200px;">
+        <span id="loadText">Fetch Latest Requests</span>
+        <span id="loadSpinner" class="spinner hidden"></span>
+      </button>
+      <button class="btn btn-secondary btn-sm" onclick="toggleQuoteForm()" style="flex:1;min-width:200px;">
+        Submit / Update Quote
+      </button>
+    </div>
+  </div>
+
+  <!-- Quote Form (toggle) -->
+  <div class="card mb-16 hidden" id="quoteFormCard">
+    <div class="card-title">Submit Quote</div>
+    <div class="form-group">
+      <label>Request ID <span class="required">*</span></label>
+      <input type="text" id="quoteReqId" placeholder="Paste request ID here">
+    </div>
+    <div class="form-group">
+      <label>Quote Content <span class="required">*</span></label>
+      <textarea id="quoteContent" placeholder="e.g. FOB Qingdao: 620 USD/MT, delivery 30 days"></textarea>
+    </div>
+    <button class="btn btn-success" onclick="submitQuote()" id="quoteBtn">
+      <span id="quoteText">Save Quote</span>
+      <span id="quoteSpinner" class="spinner hidden"></span>
+    </button>
+  </div>
+
+  <!-- Request List -->
+  <div class="card" id="listCard">
+    <div class="card-title">
+      Recent Requests
+      <span class="text-muted text-sm" style="margin-left:auto;font-weight:400;letter-spacing:0;" id="listCount"></span>
+    </div>
+    <div id="listContainer">
+      <p class="text-muted text-sm text-center">Click "Fetch Latest Requests" to load data.</p>
+    </div>
+  </div>
+
+  <div class="footer">
+    &copy; 2025 CHINACNU Steel &middot; Admin Panel
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+(function() {
+  // Utility: escape HTML
+  function esc(s) {
+    if (!s) return '';
+    var d = document.createElement('div');
+    d.appendChild(document.createTextNode(s));
+    return d.innerHTML;
+  }
+
+  // Toast
+  function toast(msg, type) {
+    var t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = 'toast show' + (type ? ' toast-' + type : '');
+    setTimeout(function() { t.className = 'toast'; }, 3000);
+  }
+
+  // Get key from URL or input
+  var params = new URLSearchParams(window.location.search);
+  var urlKey = params.get('key');
+  if (urlKey) {
+    document.getElementById('adminKey').value = urlKey;
+    document.getElementById('authStatus').textContent = 'Key loaded from URL.';
+    document.getElementById('authStatus').style.color = 'var(--success)';
+  }
+
+  window.saveKey = function() {
+    var k = document.getElementById('adminKey').value.trim();
+    if (!k) { toast('Please enter a key', 'error'); return; }
+    document.getElementById('authStatus').textContent = 'Key saved in this session.';
+    document.getElementById('authStatus').style.color = 'var(--success)';
+    toast('Key saved', 'success');
+  };
+
+  function getKey() {
+    return document.getElementById('adminKey').value.trim();
+  }
+
+  // Toggle quote form
+  window.toggleQuoteForm = function() {
+    var el = document.getElementById('quoteFormCard');
+    el.classList.toggle('hidden');
+    if (!el.classList.contains('hidden')) {
+      document.getElementById('quoteReqId').focus();
+    }
+  };
+
+  // ===== Load List =====
+  window.loadList = function() {
+    var key = getKey();
+    if (!key) { toast('Please enter Admin Key first', 'error'); return; }
+
+    document.getElementById('loadText').textContent = 'Loading...';
+    document.getElementById('loadSpinner').classList.remove('hidden');
+    document.getElementById('loadBtn').disabled = true;
+
+    fetch('/api/admin/list?key=' + encodeURIComponent(key))
+      .then(function(r) { return r.json(); })
+      .then(function(data) {
+        document.getElementById('loadText').textContent = 'Fetch Latest Requests';
+        document.getElementById('loadSpinner').classList.add('hidden');
+        document.getElementById('loadBtn').disabled = false;
+
+        if (data.error) {
+          toast(data.error, 'error');
+          document.getElementById('listContainer').innerHTML = '<p class="text-muted text-sm text-center" style="color:var(--danger);">' + esc(data.error) + '</p>';
+          return;
+        }
+
+        var items = data.items || [];
+        document.getElementById('listCount').textContent = items.length + ' requests';
+
+        if (items.length === 0) {
+          document.getElementById('listContainer').innerHTML = '<p class="text-muted text-sm text-center">No requests yet.</p>';
+          return;
+        }
+
+        var html = '<div class="req-list">';
+        items.forEach(function(item) {
+          var statusClass = item.status === 'QUOTED' ? 'badge-quoted' : 'badge-pending';
+          var link = location.origin + '/?id=' + item.id;
+
+          html += '<div class="req-item fade-in">';
+          html += '<div class="req-item-header">';
+          html += '<span class="req-id" title="Click to fill in quote form" onclick="fillQuote(\'' + esc(item.id) + '\')">' + esc(item.id.substring(0, 8)) + '...</span>';
+          html += '<span class="badge ' + statusClass + '">' + esc(item.status) + '</span>';
+          html += '</div>';
+
+          html += '<div class="req-details">';
+          html += '<div class="req-detail"><strong>Product:</strong> ' + esc(item.product) + '</div>';
+          html += '<div class="req-detail"><strong>Dest:</strong> ' + esc(item.dest || '-') + '</div>';
+          html += '<div class="req-detail"><strong>Thickness:</strong> ' + esc(item.thickness || '-') + '</div>';
+          html += '<div class="req-detail"><strong>Width:</strong> ' + esc(item.width || '-') + '</div>';
+          html += '<div class="req-detail"><strong>Qty:</strong> ' + esc(item.qty || '-') + '</div>';
+          html += '<div class="req-detail"><strong>WhatsApp:</strong> ' + esc(item.whatsapp || '-') + '</div>';
+          if (item.note) {
+            html += '<div class="req-detail full-width"><strong>Note:</strong> ' + esc(item.note) + '</div>';
+          }
+          if (item.quote) {
+            html += '<div class="req-detail full-width"><strong>Quote:</strong> <span style="color:var(--success);">' + esc(item.quote) + '</span></div>';
+          }
+          html += '<div class="req-detail"><strong>Created:</strong> ' + formatTime(item.created_at) + '</div>';
+          html += '<div class="req-detail"><strong>Updated:</strong> ' + formatTime(item.updated_at) + '</div>';
+          html += '</div>';
+
+          html += '<div class="req-link">';
+          html += '<a href="' + esc(link) + '" target="_blank">' + esc(link) + '</a>';
+          html += '<button class="copy-btn" onclick="copyText(\'' + esc(link) + '\')">Copy Link</button>';
+          html += '</div>';
+
+          html += '</div>';
+        });
+        html += '</div>';
+
+        document.getElementById('listContainer').innerHTML = html;
+        toast('Loaded ' + items.length + ' requests', 'success');
+      })
+      .catch(function(err) {
+        document.getElementById('loadText').textContent = 'Fetch Latest Requests';
+        document.getElementById('loadSpinner').classList.add('hidden');
+        document.getElementById('loadBtn').disabled = false;
+        toast('Network error', 'error');
+      });
+  };
+
+  function formatTime(t) {
+    if (!t) return '-';
+    try {
+      return new Date(t).toLocaleString();
+    } catch(e) { return t; }
+  }
+
+  // Fill quote form with ID
+  window.fillQuote = function(id) {
+    document.getElementById('quoteFormCard').classList.remove('hidden');
+    document.getElementById('quoteReqId').value = id;
+    document.getElementById('quoteContent').focus();
+    document.getElementById('quoteFormCard').scrollIntoView({ behavior: 'smooth' });
+  };
+
+  // Copy text
+  window.copyText = function(text) {
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(text).then(function() {
+        toast('Link copied!', 'success');
+      });
+    } else {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      toast('Link copied!', 'success');
+    }
+  };
+
+  // ===== Submit Quote =====
+  window.submitQuote = function() {
+    var key = getKey();
+    if (!key) { toast('Please enter Admin Key first', 'error'); return; }
+
+    var id = document.getElementById('quoteReqId').value.trim();
+    var quote = document.getElementById('quoteContent').value.trim();
+
+    if (!id) { toast('Please enter Request ID', 'error'); return; }
+    if (!quote) { toast('Please enter quote content', 'error'); return; }
+
+    document.getElementById('quoteText').textContent = 'Saving...';
+    document.getElementById('quoteSpinner').classList.remove('hidden');
+    document.getElementById('quoteBtn').disabled = true;
+
+    fetch('/api/admin/quote?key=' + encodeURIComponent(key), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: id, quote: quote })
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      document.getElementById('quoteText').textContent = 'Save Quote';
+      document.getElementById('quoteSpinner').classList.add('hidden');
+      document.getElementById('quoteBtn').disabled = false;
+
+      if (data.error) {
+        toast(data.error, 'error');
+        return;
+      }
+
+      toast('Quote saved successfully!', 'success');
+      document.getElementById('quoteReqId').value = '';
+      document.getElementById('quoteContent').value = '';
+      // Auto reload list
+      loadList();
+    })
+    .catch(function(err) {
+      document.getElementById('quoteText').textContent = 'Save Quote';
+      document.getElementById('quoteSpinner').classList.add('hidden');
+      document.getElementById('quoteBtn').disabled = false;
+      toast('Network error', 'error');
+    });
+  };
+})();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>CHINACNU Steel - Expo Quote</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='80' font-size='80'>🏭</text></svg>">
+</head>
+<body>
+
+<div class="container">
+  <!-- Header -->
+  <div class="header">
+    <div class="logo">
+      <div class="logo-icon">CN</div>
+      <div class="logo-text">
+        <h1>CHINACNU STEEL</h1>
+        <div class="subtitle">Expo Quote System</div>
+      </div>
+    </div>
+    <p class="tagline">Get your personalized steel quote in minutes. Fill the form and we'll respond ASAP.</p>
+  </div>
+
+  <!-- ===== FORM VIEW ===== -->
+  <div id="formView">
+    <form id="quoteForm" class="slide-up">
+      <div class="card">
+        <div class="card-title">Product Info</div>
+
+        <div class="form-group">
+          <label>Product Type <span class="required">*</span></label>
+          <select id="product" required>
+            <option value="">-- Select Product --</option>
+            <option value="GI Coil">GI Coil</option>
+            <option value="PPGI Coil">PPGI Coil</option>
+            <option value="Roofing Sheet">Roofing Sheet</option>
+            <option value="Fence">Fence</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>Destination Port / Country <span class="optional">(optional)</span></label>
+          <input type="text" id="dest" placeholder="e.g. Lagos, Nigeria">
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+          <div class="form-group">
+            <label>Thickness (mm) <span class="optional">(opt.)</span></label>
+            <input type="text" id="thickness" placeholder="e.g. 0.5">
+          </div>
+          <div class="form-group">
+            <label>Width (mm) <span class="optional">(opt.)</span></label>
+            <input type="text" id="width" placeholder="e.g. 1250">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Quantity <span class="optional">(optional)</span></label>
+          <input type="text" id="qty" placeholder="e.g. 200MT or 5 containers">
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Contact</div>
+
+        <div class="form-group">
+          <label>WhatsApp Number <span class="required">*</span></label>
+          <input type="text" id="whatsapp" placeholder="+234 xxx xxxx" required>
+        </div>
+
+        <div class="form-group">
+          <label>Remarks <span class="optional">(optional)</span></label>
+          <textarea id="note" placeholder="Any special requirements, coating, color, etc."></textarea>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary glow" id="submitBtn">
+        <span id="submitText">Submit Quote Request</span>
+        <span id="submitSpinner" class="spinner hidden"></span>
+      </button>
+    </form>
+
+    <!-- Success result -->
+    <div id="successView" class="hidden fade-in">
+      <div class="card text-center" style="padding:30px 20px;">
+        <div style="font-size:48px;margin-bottom:12px;">&#10003;</div>
+        <h2 style="font-size:20px;margin-bottom:6px;color:var(--success);">Request Submitted!</h2>
+        <p class="text-muted text-sm mb-16">Our sales team will respond shortly.</p>
+
+        <div class="result-box mb-16">
+          <div class="label">Your Request ID</div>
+          <div class="value" id="resultId" style="font-family:monospace;"></div>
+        </div>
+
+        <p class="text-muted text-sm mb-8">Bookmark or share this link to check your quote status:</p>
+        <div class="result-box mb-16">
+          <div class="value text-sm" id="resultLink" style="color:var(--accent);"></div>
+        </div>
+
+        <a id="checkStatusBtn" class="btn btn-success" href="#">
+          Check Quote Status
+        </a>
+
+        <button class="btn btn-secondary mt-16" onclick="location.href='/'">
+          Submit Another Request
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== STATUS VIEW ===== -->
+  <div id="statusView" class="hidden">
+    <div class="card status-card slide-up">
+      <div class="status-icon" id="statusIcon">&#9203;</div>
+      <div class="status-title" id="statusTitle">Checking status...</div>
+      <div id="statusBadge" class="mt-8 mb-16"></div>
+
+      <div id="statusDetails" class="hidden">
+        <div class="result-box mb-16">
+          <div class="label">Request ID</div>
+          <div class="value text-sm" id="statusReqId" style="font-family:monospace;"></div>
+        </div>
+
+        <div id="quoteBox" class="result-box mb-16 hidden">
+          <div class="label">Your Quote</div>
+          <div class="value quote-text" id="statusQuote"></div>
+        </div>
+
+        <div class="result-box">
+          <div class="label">Last Updated</div>
+          <div class="value text-sm" id="statusTime"></div>
+        </div>
+      </div>
+
+      <div id="statusLoading" class="mt-16">
+        <div class="spinner" style="border-color:rgba(59,130,246,0.3);border-top-color:var(--accent);"></div>
+        <p class="text-muted text-sm mt-8">Auto-refreshing every 5 seconds...</p>
+      </div>
+
+      <div id="statusError" class="hidden mt-16">
+        <p style="color:var(--danger);" id="statusErrorMsg"></p>
+      </div>
+    </div>
+
+    <button class="btn btn-secondary mt-16" onclick="location.href='/'">
+      Submit a New Request
+    </button>
+  </div>
+
+  <div class="footer">
+    &copy; 2025 CHINACNU Steel &middot; Expo Quote System
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+(function() {
+  // Utility: escape HTML
+  function esc(s) {
+    if (!s) return '';
+    var d = document.createElement('div');
+    d.appendChild(document.createTextNode(s));
+    return d.innerHTML;
+  }
+
+  // Toast
+  function toast(msg, type) {
+    var t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = 'toast show' + (type ? ' toast-' + type : '');
+    setTimeout(function() { t.className = 'toast'; }, 3000);
+  }
+
+  // Check if status mode
+  var params = new URLSearchParams(window.location.search);
+  var statusId = params.get('id');
+
+  if (statusId) {
+    document.getElementById('formView').classList.add('hidden');
+    document.getElementById('statusView').classList.remove('hidden');
+    document.getElementById('statusReqId').textContent = statusId;
+    pollStatus(statusId);
+    return;
+  }
+
+  // ===== FORM SUBMIT =====
+  var form = document.getElementById('quoteForm');
+  form.addEventListener('submit', function(e) {
+    e.preventDefault();
+
+    var product = document.getElementById('product').value;
+    var whatsapp = document.getElementById('whatsapp').value.trim();
+
+    if (!product) { toast('Please select a product type', 'error'); return; }
+    if (!whatsapp) { toast('Please enter your WhatsApp number', 'error'); return; }
+
+    var body = {
+      product: product,
+      dest: document.getElementById('dest').value.trim(),
+      thickness: document.getElementById('thickness').value.trim(),
+      width: document.getElementById('width').value.trim(),
+      qty: document.getElementById('qty').value.trim(),
+      whatsapp: whatsapp,
+      note: document.getElementById('note').value.trim()
+    };
+
+    var btn = document.getElementById('submitBtn');
+    btn.disabled = true;
+    document.getElementById('submitText').textContent = 'Submitting...';
+    document.getElementById('submitSpinner').classList.remove('hidden');
+
+    fetch('/api/submit', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      if (data.error) {
+        toast(data.error, 'error');
+        btn.disabled = false;
+        document.getElementById('submitText').textContent = 'Submit Quote Request';
+        document.getElementById('submitSpinner').classList.add('hidden');
+        return;
+      }
+      var id = data.id;
+      var link = location.origin + '/?id=' + id;
+      document.getElementById('resultId').textContent = id;
+      document.getElementById('resultLink').textContent = link;
+      document.getElementById('checkStatusBtn').href = '/?id=' + id;
+      form.classList.add('hidden');
+      document.getElementById('successView').classList.remove('hidden');
+      toast('Request submitted successfully!', 'success');
+    })
+    .catch(function(err) {
+      toast('Network error, please try again', 'error');
+      btn.disabled = false;
+      document.getElementById('submitText').textContent = 'Submit Quote Request';
+      document.getElementById('submitSpinner').classList.add('hidden');
+    });
+  });
+
+  // ===== STATUS POLLING =====
+  function pollStatus(id) {
+    function doFetch() {
+      fetch('/api/status?id=' + encodeURIComponent(id))
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+          if (data.error) {
+            document.getElementById('statusIcon').innerHTML = '&#10060;';
+            document.getElementById('statusTitle').textContent = 'Not Found';
+            document.getElementById('statusLoading').classList.add('hidden');
+            document.getElementById('statusError').classList.remove('hidden');
+            document.getElementById('statusErrorMsg').textContent = data.error;
+            return;
+          }
+
+          document.getElementById('statusDetails').classList.remove('hidden');
+          document.getElementById('statusReqId').textContent = data.id;
+
+          if (data.status === 'QUOTED') {
+            document.getElementById('statusIcon').innerHTML = '&#9989;';
+            document.getElementById('statusTitle').textContent = 'Quote Ready!';
+            document.getElementById('statusBadge').innerHTML = '<span class="badge badge-quoted">QUOTED</span>';
+            document.getElementById('quoteBox').classList.remove('hidden');
+            document.getElementById('statusQuote').textContent = data.quote;
+            document.getElementById('statusLoading').classList.add('hidden');
+          } else {
+            document.getElementById('statusIcon').innerHTML = '&#9203;';
+            document.getElementById('statusTitle').textContent = 'Waiting for Quote';
+            document.getElementById('statusBadge').innerHTML = '<span class="badge badge-pending">PENDING</span>';
+            document.getElementById('quoteBox').classList.add('hidden');
+            document.getElementById('statusLoading').classList.remove('hidden');
+            setTimeout(doFetch, 5000);
+          }
+
+          if (data.updated_at) {
+            document.getElementById('statusTime').textContent = new Date(data.updated_at).toLocaleString();
+          }
+        })
+        .catch(function() {
+          setTimeout(doFetch, 5000);
+        });
+    }
+    doFetch();
+  }
+})();
+</script>
+
+</body>
+</html>
